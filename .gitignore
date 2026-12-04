@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.streamlit/
+data/processed/corpus.jsonl
+data/raw/open_laws/
