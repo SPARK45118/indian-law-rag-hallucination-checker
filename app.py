@@ -1,6 +1,7 @@
 """Streamlit UI for the Indian-Law RAG Hallucination Checker (Gemini API)."""
 
 import os
+from pathlib import Path
 import streamlit as st
 from src.retriever import BM25Retriever
 from src.generator import generate_answer
@@ -17,7 +18,10 @@ st.warning(
 
 with st.sidebar:
     st.header("Gemini Configuration")
-    api_key = st.text_input("GEMINI_API_KEY", value=os.getenv("GEMINI_API_KEY", ""), type="password")
+    default_key = os.getenv("GEMINI_API_KEY", "")
+    if not default_key and "GEMINI_API_KEY" in st.secrets:
+        default_key = st.secrets["GEMINI_API_KEY"]
+    api_key = st.text_input("GEMINI_API_KEY", value=default_key, type="password")
     model = st.selectbox("Gemini Model", ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-pro"], index=0)
     top_k = st.slider("Retrieved Passages (top-k)", min_value=2, max_value=8, value=4)
     if api_key:
@@ -26,8 +30,31 @@ with st.sidebar:
         os.environ["GEMINI_MODEL"] = model
 
 
+def ensure_corpus() -> None:
+    """Download kanoonhq/open-laws parquet files and build corpus.jsonl on first cloud boot."""
+    corpus_path = Path("data/processed/corpus.jsonl")
+    if corpus_path.exists():
+        return
+    from huggingface_hub import hf_hub_download
+    from src.build_corpus import main as build_corpus_main
+
+    raw_dir = Path("data/raw/open_laws")
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    for fname in ("indian_central_acts.parquet", "indian_central_act_sections.parquet"):
+        target = raw_dir / fname
+        if not target.exists():
+            hf_hub_download(
+                repo_id="kanoonhq/open-laws",
+                filename=fname,
+                repo_type="dataset",
+                local_dir=str(raw_dir),
+            )
+    build_corpus_main()
+
+
 @st.cache_resource
 def load_retriever() -> BM25Retriever:
+    ensure_corpus()
     return BM25Retriever()
 
 
