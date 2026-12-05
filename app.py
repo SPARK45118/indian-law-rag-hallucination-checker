@@ -18,10 +18,17 @@ st.warning(
 
 with st.sidebar:
     st.header("Gemini Configuration")
-    default_key = os.getenv("GEMINI_API_KEY", "")
-    if not default_key and "GEMINI_API_KEY" in st.secrets:
-        default_key = st.secrets["GEMINI_API_KEY"]
-    api_key = st.text_input("GEMINI_API_KEY", value=default_key, type="password")
+    server_key = os.getenv("GEMINI_API_KEY", "")
+    if not server_key and "GEMINI_API_KEY" in st.secrets:
+        server_key = st.secrets["GEMINI_API_KEY"]
+
+    if server_key:
+        st.success("Gemini API key loaded from server secrets.")
+        custom_key = st.text_input("Override GEMINI_API_KEY (optional)", value="", type="password")
+        api_key = custom_key.strip() or server_key
+    else:
+        api_key = st.text_input("GEMINI_API_KEY", value="", type="password").strip()
+
     model = st.selectbox("Gemini Model", ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-pro"], index=0)
     top_k = st.slider("Retrieved Passages (top-k)", min_value=2, max_value=8, value=4)
     if api_key:
