@@ -7,17 +7,67 @@ from src.retriever import BM25Retriever
 from src.generator import generate_answer
 from src.checker import verify_answer
 
-st.set_page_config(page_title="Indian-Law RAG Hallucination Checker", layout="wide")
-
-st.title("Indian-Law RAG Hallucination Checker")
-st.warning(
-    "**Research & Educational Prototype Only — Not Legal Advice.** "
-    "Corpus covers 855 Central Acts from `kanoonhq/open-laws` matched against the Central Acts catalog "
-    "(cutoff: **September 2026**). Claims are verified strictly against retrieved passages."
+st.set_page_config(
+    page_title="Indian-Law RAG Hallucination Checker",
+    page_icon="⚖️",
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
 
+st.markdown(
+    """
+    <style>
+    .block-container { padding-top: 2rem; padding-bottom: 2rem; }
+    .claim-card {
+        border-radius: 10px;
+        padding: 1rem 1.1rem;
+        margin-bottom: 0.75rem;
+        background-color: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .claim-SUPPORTED { border-left: 5px solid #22c55e; }
+    .claim-CONTRADICTED { border-left: 5px solid #ef4444; }
+    .claim-NOT_SUPPORTED { border-left: 5px solid #f59e0b; }
+    .badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        margin-bottom: 0.4rem;
+    }
+    .badge-SUPPORTED { background: rgba(34,197,94,0.18); color: #4ade80; }
+    .badge-CONTRADICTED { background: rgba(239,68,68,0.18); color: #f87171; }
+    .badge-NOT_SUPPORTED { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .answer-box {
+        border-radius: 10px;
+        padding: 1.1rem 1.25rem;
+        background-color: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        line-height: 1.6;
+    }
+    .meta-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        background: rgba(148,163,184,0.16);
+        margin-right: 6px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+SAMPLE_QUESTIONS = {
+    "RTI Appeal Deadline": "What is the time limit for filing a first appeal under Section 19 of the Right to Information Act, 2005?",
+    "Specific Relief (Held-Out)": "Under Section 14 of the Specific Relief Act, 1963, which contracts cannot be specifically enforced?",
+    "IT Act Sec 65": "What is the punishment for tampering with computer source documents under Section 65 of the Information Technology Act, 2000?",
+    "Out-of-Scope Test": "What is the penalty for late filing of cryptocurrency GST returns in 2027?",
+}
+
 with st.sidebar:
-    st.header("Gemini Configuration")
+    st.header("⚖️ Configuration")
     server_key = os.getenv("GEMINI_API_KEY", "")
     if not server_key and "GEMINI_API_KEY" in st.secrets:
         server_key = st.secrets["GEMINI_API_KEY"]
@@ -31,10 +81,21 @@ with st.sidebar:
 
     model = st.selectbox("Gemini Model", ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-pro"], index=0)
     top_k = st.slider("Retrieved Passages (top-k)", min_value=2, max_value=8, value=4)
+    split_choice = st.selectbox("Corpus Split Filter", ["All Acts", "train_pilot", "held_out"], index=0)
+
     if api_key:
         os.environ["GEMINI_API_KEY"] = api_key
         os.environ["LLM_PROVIDER"] = "gemini"
         os.environ["GEMINI_MODEL"] = model
+
+    st.divider()
+    st.subheader("Corpus & Method")
+    st.markdown(
+        "- **Corpus:** 855 Central Acts (`kanoonhq/open-laws`)\n"
+        "- **Chunks:** 39,386 structure-aware sections\n"
+        "- **Cutoff:** September 2026\n"
+        "- **Verifier:** RAGTruth-style 3-label check (`SUPPORTED`, `CONTRADICTED`, `NOT_SUPPORTED`)"
+    )
 
 
 def ensure_corpus() -> None:
@@ -65,19 +126,41 @@ def load_retriever() -> BM25Retriever:
     return BM25Retriever()
 
 
-retriever = load_retriever()
+st.title("⚖️ Indian-Law RAG Hallucination Checker")
+st.caption(
+    "Research & Educational Prototype — Not Legal Advice. "
+    "Answers are generated strictly from retrieved Indian Central Acts (cutoff: September 2026) "
+    "and verified claim-by-claim in a separate pass."
+)
+
+if "question_input" not in st.session_state:
+    st.session_state.question_input = ""
+
+st.markdown("**Quick sample queries:**")
+btn_cols = st.columns(len(SAMPLE_QUESTIONS))
+for col, (label, q_text) in zip(btn_cols, SAMPLE_QUESTIONS.items()):
+    if col.button(label, use_container_width=True):
+        st.session_state.question_input = q_text
+
 question = st.text_input(
     "Ask an Indian Central Law question:",
+    key="question_input",
     placeholder="e.g., What is the time limit for filing an appeal under Section 19 of the RTI Act, 2005?",
 )
 
-if st.button("Run RAG + Verify Claims", type="primary") and question.strip():
+run_clicked = st.button("Run RAG + Verify Claims", type="primary")
+
+retriever = load_retriever()
+
+if run_clicked and question.strip():
     if not os.getenv("GEMINI_API_KEY"):
         st.error("Please enter your GEMINI_API_KEY in the sidebar.")
         st.stop()
 
+    split_arg = None if split_choice == "All Acts" else split_choice
+
     with st.spinner("Retrieving relevant statutory sections..."):
-        passages = retriever.search(question, top_k=top_k)
+        passages = retriever.search(question, top_k=top_k, split=split_arg)
 
     with st.spinner("Generating cited answer with Gemini..."):
         answer = generate_answer(question, passages)
@@ -85,7 +168,17 @@ if st.button("Run RAG + Verify Claims", type="primary") and question.strip():
     with st.spinner("Verifying atomic claims against retrieved passages..."):
         verification = verify_answer(answer, passages)
 
+    claims = verification.get("claims", [])
     overall = verification.get("overall_status", "UNKNOWN")
+    supported_cnt = sum(1 for c in claims if c.get("label") == "SUPPORTED")
+    flagged_cnt = sum(1 for c in claims if c.get("label") in ("CONTRADICTED", "NOT_SUPPORTED"))
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Overall Status", overall)
+    m2.metric("Supported Claims", supported_cnt)
+    m3.metric("Flagged Claims", flagged_cnt)
+    m4.metric("Passages Retrieved", len(passages))
+
     if overall == "HAS_CONTRADICTION":
         st.error("⚠️ **Contradiction Detected:** One or more claims conflict with the retrieved statutory text.")
     elif overall == "HAS_UNSUPPORTED":
@@ -95,28 +188,44 @@ if st.button("Run RAG + Verify Claims", type="primary") and question.strip():
     elif overall == "VERIFIED":
         st.success("✅ **Verified:** All checked claims are supported by the retrieved passages.")
 
-    col1, col2 = st.columns([1.2, 1])
+    col1, col2 = st.columns([1.25, 1], gap="large")
     with col1:
         st.subheader("Generated Answer")
-        st.write(answer)
+        st.markdown(f"<div class='answer-box'>{answer}</div>", unsafe_allow_html=True)
 
         st.subheader("Claim-Level Verification")
-        for idx, c in enumerate(verification.get("claims", []), start=1):
+        if not claims:
+            st.info("No factual claims extracted (system abstained).")
+        for idx, c in enumerate(claims, start=1):
             label = c.get("label", "NOT_SUPPORTED")
-            badge = {"SUPPORTED": "🟢", "CONTRADICTED": "🔴", "NOT_SUPPORTED": "🟡"}.get(label, "⚪")
-            with st.container(border=True):
-                st.markdown(f"**{badge} Claim {idx} — `{label}`**")
-                st.write(c.get("claim_text", ""))
-                if c.get("source_id"):
-                    st.caption(f"Source: `{c['source_id']}`")
-                if c.get("quote"):
-                    st.caption(f"Quote: \"{c['quote']}\"")
-                if c.get("reason"):
-                    st.caption(f"Reason: {c['reason']}")
+            if label not in ("SUPPORTED", "CONTRADICTED", "NOT_SUPPORTED"):
+                label = "NOT_SUPPORTED"
+            quote_html = f"<br><small><b>Quote:</b> \"{c['quote']}\"</small>" if c.get("quote") else ""
+            source_html = f"<span class='meta-pill'>Source: {c['source_id']}</span>" if c.get("source_id") else ""
+            reason_html = f"<br><small><b>Reason:</b> {c['reason']}</small>" if c.get("reason") else ""
+
+            st.markdown(
+                f"""
+                <div class="claim-card claim-{label}">
+                    <span class="badge badge-{label}">Claim {idx} · {label}</span>
+                    {source_html}
+                    <div style="margin-top:4px;">{c.get("claim_text", "")}</div>
+                    {quote_html}
+                    {reason_html}
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
     with col2:
         st.subheader("Retrieved Statutory Passages")
         for p in passages:
-            with st.expander(f"[{p['source_id']}] {p['act_name']} — {p['section_number']} (score={p['score']})"):
-                st.caption(f"Status: {p.get('status', 'active')} | Split: {p.get('split', '')} | Cutoff: {p.get('corpus_cutoff', '')}")
+            title_lbl = f"[{p['source_id']}] {p['act_name']} — {p['section_number']} (score={p['score']})"
+            with st.expander(title_lbl, expanded=False):
+                st.markdown(
+                    f"<span class='meta-pill'>Status: {p.get('status', 'active')}</span>"
+                    f"<span class='meta-pill'>Split: {p.get('split', '')}</span>"
+                    f"<span class='meta-pill'>Cutoff: {p.get('corpus_cutoff', '')}</span>",
+                    unsafe_allow_html=True,
+                )
                 st.text(p["text"])
