@@ -9,7 +9,6 @@ from src.checker import verify_answer
 
 st.set_page_config(
     page_title="Indian-Law RAG Hallucination Checker",
-    page_icon="⚖️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -67,7 +66,7 @@ SAMPLE_QUESTIONS = {
 }
 
 with st.sidebar:
-    st.header("⚖️ Configuration")
+    st.header("Configuration")
     server_key = os.getenv("GEMINI_API_KEY", "")
     if not server_key and "GEMINI_API_KEY" in st.secrets:
         server_key = st.secrets["GEMINI_API_KEY"]
@@ -126,7 +125,7 @@ def load_retriever() -> BM25Retriever:
     return BM25Retriever()
 
 
-st.title("⚖️ Indian-Law RAG Hallucination Checker")
+st.title("Indian-Law RAG Hallucination Checker")
 st.caption(
     "Research & Educational Prototype — Not Legal Advice. "
     "Answers are generated strictly from retrieved Indian Central Acts (cutoff: September 2026) "
