@@ -1,5 +1,6 @@
 """Streamlit UI for the Indian-Law RAG Hallucination Checker (Gemini API)."""
 
+import html
 import os
 from pathlib import Path
 import streamlit as st
@@ -199,22 +200,20 @@ if run_clicked and question.strip():
             label = c.get("label", "NOT_SUPPORTED")
             if label not in ("SUPPORTED", "CONTRADICTED", "NOT_SUPPORTED"):
                 label = "NOT_SUPPORTED"
-            quote_html = f"<br><small><b>Quote:</b> \"{c['quote']}\"</small>" if c.get("quote") else ""
-            source_html = f"<span class='meta-pill'>Source: {c['source_id']}</span>" if c.get("source_id") else ""
-            reason_html = f"<br><small><b>Reason:</b> {c['reason']}</small>" if c.get("reason") else ""
+            quote_html = f"<div style='margin-top:6px;font-size:0.85rem;'><b>Quote:</b> \"{html.escape(c['quote'])}\"</div>" if c.get("quote") else ""
+            source_html = f"<span class='meta-pill'>Source: {html.escape(c['source_id'])}</span>" if c.get("source_id") else ""
+            reason_html = f"<div style='margin-top:4px;font-size:0.85rem;'><b>Reason:</b> {html.escape(c['reason'])}</div>" if c.get("reason") else ""
+            claim_html = html.escape(c.get("claim_text", ""))
 
-            st.markdown(
-                f"""
-                <div class="claim-card claim-{label}">
-                    <span class="badge badge-{label}">Claim {idx} · {label}</span>
-                    {source_html}
-                    <div style="margin-top:4px;">{c.get("claim_text", "")}</div>
-                    {quote_html}
-                    {reason_html}
-                </div>
-                """,
-                unsafe_allow_html=True,
+            card_html = (
+                f"<div class='claim-card claim-{label}'>"
+                f"<span class='badge badge-{label}'>Claim {idx} · {label}</span> "
+                f"{source_html}"
+                f"<div style='margin-top:4px;'>{claim_html}</div>"
+                f"{quote_html}{reason_html}"
+                f"</div>"
             )
+            st.markdown(card_html, unsafe_allow_html=True)
 
     with col2:
         st.subheader("Retrieved Statutory Passages")
