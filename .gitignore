@@ -2,6 +2,6 @@
 __pycache__/
 *.pyc
 .env
-.streamlit/
+.streamlit/secrets.toml
 data/processed/corpus.jsonl
 data/raw/open_laws/

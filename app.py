@@ -20,41 +20,73 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 2rem; padding-bottom: 2rem; }
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        color: #111827;
+    }
+    h1 {
+        font-weight: 700 !important;
+        letter-spacing: -0.02em;
+        color: #991B1B !important;
+        border-bottom: 3px solid #DC2626;
+        padding-bottom: 0.4rem;
+    }
+    h2, h3 {
+        font-weight: 600 !important;
+        color: #1F2937 !important;
+    }
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 2.5rem;
+    }
     .claim-card {
         border-radius: 10px;
-        padding: 1rem 1.1rem;
-        margin-bottom: 0.75rem;
-        background-color: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 1rem 1.15rem;
+        margin-bottom: 0.85rem;
+        background-color: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        color: #111827;
+        font-size: 0.95rem;
+        line-height: 1.55;
     }
-    .claim-SUPPORTED { border-left: 5px solid #22c55e; }
-    .claim-CONTRADICTED { border-left: 5px solid #ef4444; }
-    .claim-NOT_SUPPORTED { border-left: 5px solid #f59e0b; }
+    .claim-SUPPORTED { border-left: 5px solid #16A34A; }
+    .claim-CONTRADICTED { border-left: 5px solid #DC2626; }
+    .claim-NOT_SUPPORTED { border-left: 5px solid #D97706; }
     .badge {
         display: inline-block;
-        padding: 2px 10px;
+        padding: 3px 10px;
         border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 600;
-        margin-bottom: 0.4rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin-bottom: 0.35rem;
     }
-    .badge-SUPPORTED { background: rgba(34,197,94,0.18); color: #4ade80; }
-    .badge-CONTRADICTED { background: rgba(239,68,68,0.18); color: #f87171; }
-    .badge-NOT_SUPPORTED { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .badge-SUPPORTED { background: #DCFCE7; color: #166534; }
+    .badge-CONTRADICTED { background: #FEE2E2; color: #991B1B; }
+    .badge-NOT_SUPPORTED { background: #FEF3C7; color: #92400E; }
     .answer-box {
         border-radius: 10px;
-        padding: 1.1rem 1.25rem;
-        background-color: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        line-height: 1.6;
+        padding: 1.2rem 1.35rem;
+        background-color: #FFFBFB;
+        border: 1px solid #FECACA;
+        border-left: 5px solid #DC2626;
+        color: #111827;
+        font-size: 1rem;
+        line-height: 1.65;
+        box-shadow: 0 1px 3px rgba(220, 38, 38, 0.06);
     }
     .meta-pill {
         display: inline-block;
+        font-family: 'JetBrains Mono', monospace;
         padding: 2px 8px;
         border-radius: 6px;
-        font-size: 0.75rem;
-        background: rgba(148,163,184,0.16);
+        font-size: 0.74rem;
+        background: #FEF2F2;
+        color: #991B1B;
+        border: 1px solid #FECACA;
         margin-right: 6px;
     }
     </style>
